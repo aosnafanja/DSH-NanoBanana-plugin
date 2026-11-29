@@ -50,8 +50,9 @@ test('initialize negotiates a protocol and advertises tools', async () => {
   assert.deepEqual(reply.result.capabilities.tools, { listChanged: false })
   assert.equal(reply.result.serverInfo.name, 'nano-banana')
   const { instructions } = reply.result
-  assert.match(instructions, /Defaults: model lite, size 1K\./)
-  assert.match(instructions, /ask the user which aspect ratio/)
+  assert.match(instructions, /Defaults: model lite \(2\.1 with references\), size 1K\./)
+  assert.match(instructions, /which aspect ratio/)
+  assert.match(instructions, /Do not guess and do not generate before the answer/)
   assert.match(instructions, /final version with the pro model/)
   child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`)
   const unknown = await request('initialize', { protocolVersion: '1999-01-01' })
@@ -95,6 +96,8 @@ test('references are sent inline and named files never clobber each other', asyn
   assert.equal(first.result.structuredContent.relativePath, 'out/same.png')
   assert.equal(second.result.structuredContent.relativePath, 'out/same-2.png')
   assert.deepEqual(first.result.structuredContent.references, [join(workspace, 'ref.png')])
+  // Drafts with references use the main model, not lite.
+  assert.equal(first.result.structuredContent.model, 'gemini-nano-banana-2.1')
   const sent = gemini.requests.at(-2).body.contents[0].parts
   assert.equal(sent[1].inline_data.mime_type, 'image/png')
   assert.deepEqual((await readdir(join(workspace, 'out'))).sort(), ['same-2.png', 'same.png'])

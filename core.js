@@ -58,9 +58,12 @@ export const DEFAULTS = {
   apiKey: '',
   apiKeyEnv: 'GEMINI_API_KEY',
   baseUrl: 'https://generativelanguage.googleapis.com',
-  // Drafts start on the cheapest model at its smallest size; the agent offers
-  // a pro, higher-resolution final only once the user settles on a prompt.
+  // Drafts start at 1K: on the cheapest model (lite) for plain text-to-image,
+  // and on the current main model (2.1) when reference images are sent, since
+  // lite keeps products and faces from references poorly. The agent offers a
+  // pro, higher-resolution final only once the user settles on a draft.
   defaultModel: 'lite',
+  defaultEditModel: '2.1',
   defaultSize: '1K',
   defaultAspectRatio: '',
   defaultThinking: '',
@@ -89,15 +92,19 @@ export function effectiveConfig(config) {
 }
 
 /**
- * The configured default model, falling back to `lite` when the setting is unusable.
+ * The configured default model, falling back to the built-in default when the setting is unusable.
  * @param {typeof DEFAULTS} config - effective configuration.
+ * @param {boolean} [withReferences] - whether the call sends reference images.
  * @returns {string} canonical model id.
  */
-export function defaultModelOf(config) {
+export function defaultModelOf(config, withReferences = false) {
+  const [setting, fallback] = withReferences
+    ? [config.defaultEditModel, MODEL_ALIASES[DEFAULTS.defaultEditModel]]
+    : [config.defaultModel, MODEL_ALIASES[DEFAULTS.defaultModel]]
   try {
-    return resolveModel(config.defaultModel, MODEL_ALIASES.lite)
+    return resolveModel(setting, fallback)
   } catch {
-    return MODEL_ALIASES.lite
+    return fallback
   }
 }
 
@@ -105,12 +112,20 @@ export function defaultModelOf(config) {
  * The draft-then-final workflow every host asks the agent to follow. Shared by
  * the tool description and the MCP server instructions so they never drift.
  */
-export const WORKFLOW_GUIDANCE = 'Workflow: (1) Before the first image of a task, ask the user which aspect ratio '
-  + '(1:1, 16:9, 9:16, 4:5, ...) and size they need, unless they already said so; do not guess. '
-  + '(2) Make drafts with the default cheap model and 1K size, leaving model and size unset; '
-  + 'iterate on the prompt with the user. '
-  + '(3) Only once the user is happy with a draft, ask whether to make a final version with '
-  + 'the pro model at 2K or 4K; call with model "pro" and a larger size only after they agree. '
+export const WORKFLOW_GUIDANCE = 'Guide the user through these steps. '
+  + '(1) Brief: before the first image of a task, ask what the image is for and which aspect ratio '
+  + '(1:1, 4:5, 9:16, 16:9, ...) it needs, unless the user already said so, plus any reference images '
+  + '(the product, a face, a style) and any text that must appear. Do not guess and do not generate before the answer. '
+  + '(2) Prompt: write one coherent scene description (subject, setting, lighting, camera angle and lens, style), '
+  + 'state the aspect ratio in the prompt and in aspect_ratio, put exact text in quotes, '
+  + 'and when editing say what must stay unchanged. '
+  + '(3) Draft: leave model and size unset; the server drafts at 1K on the cheapest model, '
+  + 'or on the main model 2.1 when references are passed. '
+  + '(4) Iterate: apply the user\'s changes as small edits, passing the previous result as a reference, '
+  + 'rather than rewriting the prompt from scratch. '
+  + '(5) Final: only once the user approves a draft, ask whether to make a final version with the pro model '
+  + 'at 2K or 4K (it costs several times more); then call with model "pro", the chosen size, the approved prompt, '
+  + 'and the approved draft plus the original references. '
   + 'Every call is a paid request, so never switch to pro or above 1K on your own.'
 
 /** Model-facing description of the generation tool. */
@@ -147,8 +162,9 @@ export function generationParameters(config) {
       },
       model: {
         type: 'string',
-        description: `Alias (flash, 2.1, lite, pro, legacy) or a full Gemini image model id. Default: ${config.defaultModel} `
-          + '(use it for drafts). Set "pro" only for a final version the user agreed to.',
+        description: 'Alias (lite, 2.1, pro, flash, legacy) or a full Gemini image model id. '
+          + `Default: ${config.defaultModel} without references, ${config.defaultEditModel} with references (leave unset for drafts). `
+          + 'Set "pro" only for a final version the user agreed to.',
       },
       size: {
         type: 'string',
@@ -443,7 +459,9 @@ export async function runGeneration({ args, config, apiKey, signal, io, timeoutH
   const prompt = typeof args.prompt === 'string' ? args.prompt.trim() : ''
   if (prompt === '') throw new Error('prompt must be a non-empty string')
 
-  const model = resolveModel(args.model, defaultModelOf(config))
+  const withReferences = Array.isArray(args.references)
+    && args.references.some(value => typeof value === 'string' && value.trim() !== '')
+  const model = resolveModel(args.model, defaultModelOf(config, withReferences))
   const imageSize = resolveImageSize(model, args.size ?? config.defaultSize)
   const aspectRatio = resolveAspectRatio(args.aspect_ratio ?? config.defaultAspectRatio)
   const thinkingLevel = resolveThinkingLevel(model, args.thinking ?? config.defaultThinking)
@@ -542,7 +560,7 @@ export async function runListModels({ config, apiKey, signal }) {
   const deadline = withDeadline(signal, Math.min(config.requestTimeoutMs, 60000))
   try {
     const models = await listImageModels({ apiKey, baseUrl: config.baseUrl, signal: deadline.signal })
-    return { count: models.length, models, defaultModel: config.defaultModel }
+    return { count: models.length, models, defaultModel: config.defaultModel, defaultEditModel: config.defaultEditModel }
   } catch (error) {
     if (signal.aborted) throw error
     if (deadline.timedOut()) throw new Error('listing image models timed out')
@@ -566,6 +584,7 @@ export function renderModelsText(value) {
     + `${model.listed === false ? ' (not advertised, callable by id)' : ''}`)
   const header = value.defaultModel === undefined
     ? `${value.count} image models:`
-    : `${value.count} image models (configured default: ${value.defaultModel}):`
+    : `${value.count} image models (configured default: ${value.defaultModel}`
+      + `${value.defaultEditModel === undefined ? '' : `, with references: ${value.defaultEditModel}`}):`
   return `${header}\n${lines.join('\n')}`
 }

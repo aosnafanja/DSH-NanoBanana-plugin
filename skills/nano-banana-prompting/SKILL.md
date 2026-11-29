@@ -17,22 +17,42 @@ The `nano-banana` MCP server exposes two tools:
 Every call is a paid API request, and the prompt and references go to Google.
 Do not fire off calls speculatively; make one good call, show it, then iterate.
 
-## Workflow: ask first, draft cheap, offer PRO last
+## Guide the user through the whole process
 
-1. **Ask before the first image.** Unless the user already said it, ask which
-   aspect ratio (`1:1`, `16:9`, `9:16`, `4:5`, `3:2`, ...) and size or where the
-   image will be used (post, story, banner, print). Do not guess and do not
-   generate while waiting for the answer.
-2. **Draft on the defaults.** Leave `model` and `size` unset: the server uses
-   the cheapest model (`lite`) at `1K`. Pass only `aspect_ratio`. Iterate on the
-   prompt with the user, one change at a time.
-3. **Offer the final only at the end.** When the user says a draft is right,
-   ask whether to make a final version with `pro` at `2K` or `4K` (4K costs
-   more). Call with `model: "pro"` and the chosen `size` only after a yes,
-   reusing the approved prompt and aspect ratio.
+Lead the user step by step; do not jump straight to a paid call.
+
+1. **Brief.** Before the first image, ask in one short message (skip what the
+   user already said):
+   - what the image is for (product card, post, story, banner, print);
+   - aspect ratio: `1:1`, `4:5` (feed), `9:16` (stories), `16:9` (banner),
+     `3:2`, `21:9`, ...;
+   - reference images: the product, a face, a style sample (paths);
+   - any text that must appear in the image, word for word.
+
+   Do not guess and do not generate while waiting for the answer.
+2. **Prompt.** Build one coherent scene description from the brief (see
+   "Write a scene" below): subject, setting, lighting, camera angle and lens,
+   style. Repeat the aspect ratio in the prompt and also pass `aspect_ratio`.
+   Quote exact text. With references, say what each image is and what must
+   stay unchanged ("keep the ring's shape, stones and metal colour exactly").
+   Show the user the prompt in a line or two as you generate.
+3. **Draft at 1K.** Leave `model` and `size` unset. The server picks:
+   - `lite` (about $0.03 per image) for plain text-to-image;
+   - `2.1`, the current main model, when `references` are passed, because
+     `lite` keeps products and faces from references poorly.
+4. **Iterate.** Apply each change the user asks for as a small edit: pass the
+   previous result (plus the original product reference) in `references`, say
+   what to change and what to keep. Do not rewrite the prompt from scratch.
+   Make one change per call.
+5. **Offer the final.** When the user says a draft is right, ask whether to
+   make a final version on `pro` in `2K` (about $0.13) or `4K` (about $0.24).
+   Only after a yes, call with `model: "pro"`, the chosen `size`, the approved
+   prompt and aspect ratio, and the approved draft plus the original
+   references.
 
 Never move to `pro` or above `1K` on your own. If the user asks for a specific
-model or size up front, use it.
+model or size up front, use it. Prices are approximate Google list prices and
+may change.
 
 ## Write a scene, not a keyword list
 
@@ -65,9 +85,9 @@ The model often draws what a negative mentions. Rephrase positively:
 
 Put the exact text in quotes and describe its typography and placement:
 `a poster with the headline "ЗИМНЯЯ РАСПРОДАЖА" in bold white condensed
-sans-serif across the top third`. Keep it short. Use `pro` (or `2.1`) when the
-lettering must be exact; `flash` and `lite` misspell more often. Cyrillic works,
-but check the result.
+sans-serif across the top third`. Keep it short. Draft text on `2.1` (pass
+`model: "2.1"` without references); `lite` misspells more often, and `pro` is
+for the final. Cyrillic works, but check the result.
 
 ## Editing and references
 
@@ -85,8 +105,8 @@ but check the result.
 
 ## Parameters, not prose
 
-- Set `aspect_ratio` (`16:9`, `9:16`, `4:5`, `1:1`, `21:9`, ...) instead of
-  writing "wide format" in the prompt.
+- Always set `aspect_ratio` (`16:9`, `9:16`, `4:5`, `1:1`, `21:9`, ...) and
+  name the same format in the prompt.
 - Size: `1K` (default) for drafts; `2K` or `4K` only for the final version the
   user agreed to; 4K costs the most. `512` exists only on `flash`.
 - Variants: one call is one image. For several options, make several calls in
@@ -96,11 +116,15 @@ but check the result.
 
 | Need | Model |
 |---|---|
-| Cheapest drafts, simple one-shot images | `lite` (default) |
-| Fast drafts with several references or tricky edits | `flash` |
-| Better text and multi-step edits, still fast | `2.1` |
-| Complex instructions, exact text, brand consistency | `pro` |
+| Cheap text-to-image drafts, 1K | `lite` (default without references) |
+| Drafts and edits with references (product, face), better text | `2.1` (default with references) |
+| Final version: exact text, brand and product fidelity, 2K/4K | `pro` |
+| Previous generation, `512` size | `flash` |
 | Old keys, 1K only | `legacy` |
+
+`pro` accepts fewer references than `2.1` (about 6 objects, 5 characters and
+3 style images versus 10 objects and 4 characters), so pass only the ones that
+matter for the final.
 
 `thinking`: `minimal` is faster and cheaper; `high` helps with complex layouts.
 `2.1` also accepts `medium`. `pro` and `legacy` ignore it.
@@ -116,6 +140,7 @@ but check the result.
 
 ## After the call
 
-The tool returns the saved path. Tell the user where the file is, and ask what
-to change rather than regenerating unprompted. Results carry Google's SynthID
+The tool returns the saved path. Tell the user where the file is and which
+step comes next: during drafts ask what to change; once a draft is approved,
+offer the `pro` final (step 5). Do not regenerate unprompted. Results carry Google's SynthID
 watermark.

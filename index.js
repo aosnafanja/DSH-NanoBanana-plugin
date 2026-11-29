@@ -236,6 +236,7 @@ function createModelsTool(ctx, config) {
         properties: {
           count: { type: 'integer' },
           defaultModel: { type: 'string' },
+          defaultEditModel: { type: 'string' },
           models: {
             type: 'array',
             items: {
