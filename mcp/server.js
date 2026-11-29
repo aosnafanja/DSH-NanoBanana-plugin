@@ -13,7 +13,7 @@
  *   with NANO_BANANA_API_KEY_ENV.
  * - NANO_BANANA_WORKSPACE — directory images are written into and relative
  *   paths resolve against (default: the server's working directory).
- * - NANO_BANANA_OUTPUT_DIR, NANO_BANANA_MODEL, NANO_BANANA_EDIT_MODEL, NANO_BANANA_SIZE,
+ * - NANO_BANANA_OUTPUT_DIR, NANO_BANANA_MODEL, NANO_BANANA_SIZE,
  *   NANO_BANANA_ASPECT_RATIO, NANO_BANANA_THINKING, NANO_BANANA_TIMEOUT_MS,
  *   GEMINI_BASE_URL — same meaning as the DSH plugin settings.
  * - NANO_BANANA_INLINE_MAX_BYTES — largest image returned inline as a preview
@@ -81,7 +81,6 @@ export function settingsFromEnv(env = process.env) {
     apiKeyEnv: envValue(env, 'NANO_BANANA_API_KEY_ENV'),
     baseUrl: envValue(env, 'GEMINI_BASE_URL'),
     defaultModel: envValue(env, 'NANO_BANANA_MODEL'),
-    defaultEditModel: envValue(env, 'NANO_BANANA_EDIT_MODEL'),
     defaultSize: envValue(env, 'NANO_BANANA_SIZE'),
     defaultAspectRatio: envValue(env, 'NANO_BANANA_ASPECT_RATIO'),
     defaultThinking: envValue(env, 'NANO_BANANA_THINKING'),
@@ -207,8 +206,8 @@ export function serve({ input = process.stdin, output = process.stdout, settings
             serverInfo: { name: SERVER_NAME, title: 'Nano Banana', version: PACKAGE.version },
             instructions: 'Generate or edit images with Google Gemini (Nano Banana). '
               + `Images are saved under ${settings.config.outputDir} in ${settings.workspace}. `
-              + `Defaults: model ${settings.config.defaultModel} `
-              + `(${settings.config.defaultEditModel} with references), size ${settings.config.defaultSize}. ${WORKFLOW_GUIDANCE}`,
+              + `Defaults: model ${settings.config.defaultModel}, `
+              + `size ${settings.config.defaultSize}. ${WORKFLOW_GUIDANCE}`,
           },
         })
         return

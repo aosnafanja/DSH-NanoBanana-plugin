@@ -44,8 +44,8 @@ test('generates into the Session workspace and renders the attachment', async ()
   const rendered = tool.output.render({}, value)
   assert.match(rendered[0].text, /<relative>outputs\/nano-banana\/sunset/)
   assert.equal(rendered[1].attachment.attachmentId, 'att-1')
-  // Drafts default to the cheapest model at 1K.
-  assert.match(gemini.requests.at(-1).url, /gemini-3\.1-flash-lite-image:generateContent/)
+  // Drafts default to the main model 2.1 at 1K.
+  assert.match(gemini.requests.at(-1).url, /gemini-nano-banana-2\.1:generateContent/)
   assert.equal(gemini.requests.at(-1).body.generationConfig.imageConfig.imageSize, '1K')
 })
 
@@ -59,5 +59,5 @@ test('tool description asks for the aspect ratio first and offers pro only at th
 test('model listing renders the shared text', async () => {
   const tool = tools.get('nano_banana_models')
   const value = await tool.execute({}, exec())
-  assert.match(tool.output.render({}, value)[0].text, /configured default: lite, with references: 2\.1/)
+  assert.match(tool.output.render({}, value)[0].text, /configured default: 2\.1\)/)
 })
