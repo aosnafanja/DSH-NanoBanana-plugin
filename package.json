@@ -1,6 +1,6 @@
 {
   "name": "@local/nano-banana",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "private": true,
   "type": "module",
   "description": "Nano Banana: generate and edit images with Google's Gemini image models (DeepSeek Harness plugin and MCP server)",

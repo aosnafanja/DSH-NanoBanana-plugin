@@ -17,6 +17,23 @@ The `nano-banana` MCP server exposes two tools:
 Every call is a paid API request, and the prompt and references go to Google.
 Do not fire off calls speculatively; make one good call, show it, then iterate.
 
+## Workflow: ask first, draft cheap, offer PRO last
+
+1. **Ask before the first image.** Unless the user already said it, ask which
+   aspect ratio (`1:1`, `16:9`, `9:16`, `4:5`, `3:2`, ...) and size or where the
+   image will be used (post, story, banner, print). Do not guess and do not
+   generate while waiting for the answer.
+2. **Draft on the defaults.** Leave `model` and `size` unset: the server uses
+   the cheapest model (`lite`) at `1K`. Pass only `aspect_ratio`. Iterate on the
+   prompt with the user, one change at a time.
+3. **Offer the final only at the end.** When the user says a draft is right,
+   ask whether to make a final version with `pro` at `2K` or `4K` (4K costs
+   more). Call with `model: "pro"` and the chosen `size` only after a yes,
+   reusing the approved prompt and aspect ratio.
+
+Never move to `pro` or above `1K` on your own. If the user asks for a specific
+model or size up front, use it.
+
 ## Write a scene, not a keyword list
 
 Nano Banana is a language model that draws. A sentence or two of plain
@@ -70,8 +87,8 @@ but check the result.
 
 - Set `aspect_ratio` (`16:9`, `9:16`, `4:5`, `1:1`, `21:9`, ...) instead of
   writing "wide format" in the prompt.
-- Size: `1K` for drafts, `2K` (default) for normal use, `4K` only for the final
-  and only when asked; it costs more. `512` exists only on `flash`.
+- Size: `1K` (default) for drafts; `2K` or `4K` only for the final version the
+  user agreed to; 4K costs the most. `512` exists only on `flash`.
 - Variants: one call is one image. For several options, make several calls in
   parallel with small prompt differences, not one prompt asking for "4 variants".
 
@@ -79,9 +96,9 @@ but check the result.
 
 | Need | Model |
 |---|---|
-| Fast drafts, several references | `flash` (default) |
+| Cheapest drafts, simple one-shot images | `lite` (default) |
+| Fast drafts with several references or tricky edits | `flash` |
 | Better text and multi-step edits, still fast | `2.1` |
-| Cheapest, simple one-shot images | `lite` |
 | Complex instructions, exact text, brand consistency | `pro` |
 | Old keys, 1K only | `legacy` |
 
@@ -93,7 +110,7 @@ but check the result.
 - **Blocked / SAFETY / no image**: rephrase the prompt; remove real-person
   names, violence or other sensitive content; check the references.
 - **404 model**: run `nano_banana_models` and pick an available one.
-- **429**: quota or rate limit; wait or switch to a cheaper model.
+- **429**: quota or rate limit; wait, or switch to another model.
 - **Missing key**: the user needs `GEMINI_API_KEY` set in the environment that
   starts Claude Code (key from https://aistudio.google.com/apikey).
 
