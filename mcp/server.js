@@ -60,6 +60,17 @@ function envValue(env, key) {
 }
 
 /**
+ * Key from the Claude Code plugin option (`userConfig.gemini_api_key`), if one was set.
+ * An unset option can arrive empty or as the unexpanded `${user_config...}` reference; both mean "none".
+ * @param {NodeJS.ProcessEnv} env - environment.
+ * @returns {string | undefined} key.
+ */
+function pluginKey(env) {
+  const value = envValue(env, 'NANO_BANANA_PLUGIN_API_KEY')
+  return value === undefined || value.startsWith('${') ? undefined : value
+}
+
+/**
  * Build the server settings from the environment.
  * @param {NodeJS.ProcessEnv} env - environment.
  * @returns {{config: typeof DEFAULTS, workspace: string, inlineMaxBytes: number, apiKey: () => string | undefined}} settings.
@@ -81,7 +92,8 @@ export function settingsFromEnv(env = process.env) {
     workspace: resolvePath(envValue(env, 'NANO_BANANA_WORKSPACE') ?? process.cwd()),
     inlineMaxBytes: Number.isFinite(inline) && inline >= 0 ? inline : DEFAULT_INLINE_MAX_BYTES,
     // Read on every call, like the DSH plugin, so a changed key needs no restart where the client allows it.
-    apiKey: () => envValue(env, config.apiKeyEnv),
+    // The Claude Code plugin passes its keychain-stored option here; the environment variable is the fallback.
+    apiKey: () => pluginKey(env) ?? envValue(env, config.apiKeyEnv),
   }
 }
 
@@ -91,8 +103,10 @@ export function settingsFromEnv(env = process.env) {
  * @returns {string} actionable hint.
  */
 function missingKeyMessage(keyName) {
-  return `no Gemini API key is configured for Nano Banana. Set the ${keyName} environment variable `
-    + 'for this MCP server (see the "MCP server" section of the README), then restart the server. '
+  return `no Gemini API key is configured for Nano Banana. In the Claude Code plugin, set it with `
+    + '`claude plugin configure nano-banana@dsh-nanobanana` (or /plugin), then restart Claude Code. '
+    + `Otherwise set the ${keyName} environment variable for this MCP server `
+    + '(see the "MCP server" section of the README) and restart the server. '
     + 'Create a key at https://aistudio.google.com/apikey'
 }
 
