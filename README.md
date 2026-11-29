@@ -30,6 +30,36 @@ git clone https://github.com/aosnafanja/DSH-NanoBanana-plugin.git ~/DSH-NanoBana
 При установке по пути плагин подключается ссылкой на папку — не удаляйте и не
 перемещайте её после установки.
 
+## Установка в Claude Code
+
+Репозиторий одновременно является плагином и маркетплейсом Claude Code. Плагин
+подключает MCP-сервер `nano-banana` (инструменты `nano_banana` и
+`nano_banana_models`) и скилл `nano-banana-prompting` с советами по промптам.
+Нужны Node.js 18+ и Claude Code 2.1.275 или новее.
+
+```
+/plugin install nano-banana --marketplace aosnafanja/DSH-NanoBanana-plugin
+```
+
+В более старых версиях то же делается в два шага:
+
+```
+/plugin marketplace add aosnafanja/DSH-NanoBanana-plugin
+/plugin install nano-banana@dsh-nanobanana
+```
+
+Ключ сервер берёт из переменной окружения `GEMINI_API_KEY`, поэтому задайте её
+в среде, из которой запускается Claude Code (например, в `~/.zshrc`), и
+перезапустите его. Картинки сохраняются в `outputs/nano-banana/` текущей
+рабочей папки.
+
+| Файл | Назначение |
+|---|---|
+| `.claude-plugin/plugin.json` | манифест плагина |
+| `.claude-plugin/marketplace.json` | маркетплейс из одного плагина |
+| `.mcp.json` | запуск MCP-сервера `node ${CLAUDE_PLUGIN_ROOT}/mcp/server.js` |
+| `skills/nano-banana-prompting/SKILL.md` | советы по промптам и выбору модели |
+
 ## Ключ API
 
 1. Получите ключ в Google AI Studio: <https://aistudio.google.com/apikey>.
