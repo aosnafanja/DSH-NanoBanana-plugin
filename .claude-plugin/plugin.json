@@ -13,5 +13,13 @@
     "gemini",
     "nano-banana",
     "mcp"
-  ]
+  ],
+  "mcpServers": {
+    "nano-banana": {
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/mcp/server.js"
+      ]
+    }
+  }
 }

@@ -1,13 +1,14 @@
 import { spawn } from 'node:child_process'
-import { mkdtemp, readFile, writeFile, readdir } from 'node:fs/promises'
+import { mkdtemp, readFile, writeFile, readdir, realpath } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createInterface } from 'node:readline'
+import { fileURLToPath } from 'node:url'
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { fakeGemini, tinyPng } from './helpers.js'
 
-const SERVER = new URL('../mcp/server.js', import.meta.url).pathname
+const SERVER = fileURLToPath(new URL('../mcp/server.js', import.meta.url))
 
 let gemini
 let workspace
@@ -23,7 +24,8 @@ function request(method, params) {
 
 before(async () => {
   gemini = await fakeGemini()
-  workspace = await mkdtemp(join(tmpdir(), 'nb-mcp-'))
+  // realpath: on macOS tmpdir() is under /var, a symlink to /private/var, and the server reports resolved paths.
+  workspace = await realpath(await mkdtemp(join(tmpdir(), 'nb-mcp-')))
   child = spawn(process.execPath, [SERVER], {
     cwd: workspace,
     env: { PATH: process.env.PATH, GEMINI_API_KEY: 'test-key', GEMINI_BASE_URL: gemini.baseUrl },
