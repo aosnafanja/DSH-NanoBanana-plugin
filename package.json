@@ -3,24 +3,36 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "scripts": {
-    "test": "node --test"
+  "description": "Nano Banana: generate and edit images with Google's Gemini image models (DeepSeek Harness plugin and MCP server)",
+  "bin": {
+    "nano-banana-mcp": "./mcp/server.js"
   },
-  "description": "Nano Banana: generate and edit images with Google's Gemini image models",
   "exports": {
     ".": "./index.js",
     "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
+    "./icon": "./icon.svg",
+    "./mcp": "./mcp/server.js"
   },
   "files": [
     "index.js",
+    "core.js",
     "gemini.js",
+    "mcp/server.js",
     "cordis.patch.yml",
     "locale/*.json",
     "icon.svg",
     "README.md"
   ],
+  "scripts": {
+    "mcp": "node mcp/server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": {
+    "node": ">=18.17"
+  },
   "dsh": {
-    "bundle": { "patch": "./cordis.patch.yml" }
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
   }
 }

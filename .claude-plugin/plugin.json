@@ -1,0 +1,17 @@
+{
+  "name": "nano-banana",
+  "version": "1.0.0",
+  "description": "Generate and edit images with Google Nano Banana (Gemini image models) through an MCP server, plus a prompting skill.",
+  "author": {
+    "name": "aosnafanja",
+    "url": "https://github.com/aosnafanja"
+  },
+  "homepage": "https://github.com/aosnafanja/DSH-NanoBanana-plugin",
+  "repository": "https://github.com/aosnafanja/DSH-NanoBanana-plugin",
+  "keywords": [
+    "image-generation",
+    "gemini",
+    "nano-banana",
+    "mcp"
+  ]
+}
