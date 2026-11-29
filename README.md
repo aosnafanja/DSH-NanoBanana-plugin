@@ -136,6 +136,99 @@ git clone https://github.com/aosnafanja/DSH-NanoBanana-plugin.git ~/DSH-NanoBana
 Настройки живут в `config` строки `nano-banana` в [`cordis.patch.yml`](cordis.patch.yml);
 после правки плагин перезагружается сам.
 
+## MCP-сервер: Claude Code, Codex и другие клиенты
+
+Те же два инструмента (`nano_banana`, `nano_banana_models`) с теми же
+аргументами доступны как stdio MCP-сервер `mcp/server.js`. Логика имён файлов,
+сохранения и референсов общая с DSH-плагином (`core.js`), поэтому результат
+одинаковый: файл в `outputs/nano-banana` рабочей папки, превью картинки прямо
+в ответе инструмента.
+
+Нужен Node.js 18.17+; зависимостей нет, `npm install` не нужен. Склонируйте
+репозиторий и используйте абсолютный путь к `mcp/server.js`:
+
+```bash
+git clone https://github.com/aosnafanja/DSH-NanoBanana-plugin.git ~/DSH-NanoBanana-plugin
+```
+
+Ключ сервер берёт из переменной окружения `GEMINI_API_KEY` (ключ из
+<https://aistudio.google.com/apikey>).
+
+### Claude Code
+
+Одной командой, для всех проектов пользователя:
+
+```bash
+claude mcp add nano-banana --scope user \
+  -e GEMINI_API_KEY=AIza... \
+  -- node ~/DSH-NanoBanana-plugin/mcp/server.js
+```
+
+Или в `.mcp.json` проекта — ключ подставится из окружения, в репозиторий он не
+попадёт:
+
+```json
+{
+  "mcpServers": {
+    "nano-banana": {
+      "command": "node",
+      "args": ["/Users/me/DSH-NanoBanana-plugin/mcp/server.js"],
+      "env": { "GEMINI_API_KEY": "${GEMINI_API_KEY}" }
+    }
+  }
+}
+```
+
+Проверка: `claude mcp list` показывает `nano-banana … ✓ Connected`, а в сессии
+`/mcp` — два инструмента. Claude Code запускает сервер в папке проекта, туда же
+пишутся картинки. Если генерация в `pro`/`4K` обрывается по таймауту клиента,
+поднимите `MCP_TOOL_TIMEOUT` (мс) перед запуском `claude`.
+
+### Codex
+
+В `~/.codex/config.toml`:
+
+```toml
+[mcp_servers.nano-banana]
+command = "node"
+args = ["/Users/me/DSH-NanoBanana-plugin/mcp/server.js"]
+env = { GEMINI_API_KEY = "AIza..." }
+# Генерация идёт дольше стандартных 60 секунд Codex.
+tool_timeout_sec = 300
+```
+
+Или командой `codex mcp add nano-banana --env GEMINI_API_KEY=AIza... -- node
+~/DSH-NanoBanana-plugin/mcp/server.js` и затем добавьте `tool_timeout_sec` в
+появившуюся секцию. Проверка: `codex mcp list` и `/mcp` внутри сессии. Сервер
+пишет картинки в папку, из которой запущен Codex; чтобы зафиксировать её, задайте
+`NANO_BANANA_WORKSPACE`.
+
+### Без клонирования
+
+Сервер можно запускать и через npx прямо из GitHub (первый запуск скачает
+репозиторий): `npx -y github:aosnafanja/DSH-NanoBanana-plugin` вместо
+`node …/mcp/server.js`.
+
+### Переменные окружения
+
+| Переменная | По умолчанию | Значение |
+|---|---|---|
+| `GEMINI_API_KEY` | — | ключ Gemini API (обязателен) |
+| `NANO_BANANA_API_KEY_ENV` | `GEMINI_API_KEY` | взять ключ из переменной с другим именем |
+| `NANO_BANANA_WORKSPACE` | папка запуска сервера | куда писать картинки и от чего считать относительные пути |
+| `NANO_BANANA_OUTPUT_DIR` | `outputs/nano-banana` | папка внутри рабочей |
+| `NANO_BANANA_MODEL` | `flash` | модель по умолчанию |
+| `NANO_BANANA_SIZE` | `2K` | разрешение по умолчанию |
+| `NANO_BANANA_ASPECT_RATIO` | пусто | пропорции по умолчанию |
+| `NANO_BANANA_THINKING` | пусто | уровень рассуждений по умолчанию |
+| `NANO_BANANA_TIMEOUT_MS` | `240000` | таймаут запроса к Gemini |
+| `NANO_BANANA_INLINE_MAX_BYTES` | `3670016` (3,5 МБ) | крупнее — картинка только сохраняется, без превью в ответе; `0` выключает превью |
+| `GEMINI_BASE_URL` | `https://generativelanguage.googleapis.com` | корень API (прокси) |
+
+Те же правила, что у плагина: заданный моделью `path` вне рабочей папки
+отклоняется, существующие файлы не перезаписываются (`-2`, `-3`…), до 14
+референсов и около 13 МБ на запрос.
+
 ## Ограничения
 
 - Каждый вызов — платный запрос к Gemini API; `pro` и `4K` заметно дороже.
@@ -156,8 +249,11 @@ git clone https://github.com/aosnafanja/DSH-NanoBanana-plugin.git ~/DSH-NanoBana
 
 | Файл | Назначение |
 |---|---|
-| `index.js` | регистрация инструментов, пути, запись файлов, тексты результата |
+| `index.js` | DSH-плагин: регистрация инструментов, ключ из хранилища DSH, файловая система сессии, превью-вложения |
+| `core.js` | общее для DSH и MCP: схемы инструментов, референсы, имена и запись файлов, тексты результата |
+| `mcp/server.js` | stdio MCP-сервер для Claude Code, Codex и других клиентов |
 | `gemini.js` | алиасы моделей, разрешения и пропорции, HTTP-клиент, разбор ошибок |
 | `cordis.patch.yml` | строка плагина и значения по умолчанию |
 | `locale/*.json` | название и описание для страницы Plugins |
 | `icon.svg` | иконка плагина |
+| `test/` | тесты DSH-плагина и MCP-сервера против локальной заглушки Gemini (`npm test`) |
