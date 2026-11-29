@@ -35,7 +35,8 @@ export const MODEL_LABELS = {
 export const MODEL_SIZES = {
   'gemini-3.1-flash-image': ['512', '1K', '2K', '4K'],
   'gemini-nano-banana-2.1': ['1K', '2K', '4K'],
-  'gemini-3.1-flash-lite-image': ['1K', '2K', '4K'],
+  // Lite is an efficiency model fixed at 1K; Google lists 2K and 4K as unsupported.
+  'gemini-3.1-flash-lite-image': ['1K'],
   'gemini-3-pro-image': ['1K', '2K', '4K'],
   'gemini-2.5-flash-image': ['1K'],
 }

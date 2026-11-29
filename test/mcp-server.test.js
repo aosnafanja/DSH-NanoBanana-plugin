@@ -49,6 +49,11 @@ test('initialize negotiates a protocol and advertises tools', async () => {
   assert.equal(reply.result.protocolVersion, '2025-06-18')
   assert.deepEqual(reply.result.capabilities.tools, { listChanged: false })
   assert.equal(reply.result.serverInfo.name, 'nano-banana')
+  const { instructions } = reply.result
+  assert.match(instructions, /Defaults: model 2\.1, size 1K\./)
+  assert.match(instructions, /which aspect ratio/)
+  assert.match(instructions, /Do not guess and do not generate before the answer/)
+  assert.match(instructions, /final version with the pro model/)
   child.stdin.write(`${JSON.stringify({ jsonrpc: '2.0', method: 'notifications/initialized' })}\n`)
   const unknown = await request('initialize', { protocolVersion: '1999-01-01' })
   assert.equal(unknown.result.protocolVersion, '2025-11-25')
@@ -61,6 +66,9 @@ test('tools/list exposes the same two tools as the DSH plugin', async () => {
   const generation = reply.result.tools[0].inputSchema
   assert.deepEqual(generation.required, ['prompt'])
   assert.ok(generation.properties.references)
+  assert.match(reply.result.tools[0].description, /never switch to pro or above 1K on your own/)
+  assert.match(generation.properties.model.description, /Default: 2\.1/)
+  assert.match(generation.properties.size.description, /Default 1K/)
 })
 
 test('nano_banana generates, saves into the workspace, and returns the image inline', async () => {
@@ -88,6 +96,8 @@ test('references are sent inline and named files never clobber each other', asyn
   assert.equal(first.result.structuredContent.relativePath, 'out/same.png')
   assert.equal(second.result.structuredContent.relativePath, 'out/same-2.png')
   assert.deepEqual(first.result.structuredContent.references, [join(workspace, 'ref.png')])
+  // Drafts use the main model by default.
+  assert.equal(first.result.structuredContent.model, 'gemini-nano-banana-2.1')
   const sent = gemini.requests.at(-2).body.contents[0].parts
   assert.equal(sent[1].inline_data.mime_type, 'image/png')
   assert.deepEqual((await readdir(join(workspace, 'out'))).sort(), ['same-2.png', 'same.png'])

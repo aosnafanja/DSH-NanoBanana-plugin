@@ -30,6 +30,7 @@ import {
   GENERATION_DESCRIPTION,
   MODELS_DESCRIPTION,
   MODELS_PARAMETERS,
+  WORKFLOW_GUIDANCE,
   effectiveConfig,
   formatBytes,
   generationParameters,
@@ -204,7 +205,9 @@ export function serve({ input = process.stdin, output = process.stdout, settings
             capabilities: { tools: { listChanged: false } },
             serverInfo: { name: SERVER_NAME, title: 'Nano Banana', version: PACKAGE.version },
             instructions: 'Generate or edit images with Google Gemini (Nano Banana). '
-              + `Images are saved under ${settings.config.outputDir} in ${settings.workspace}.`,
+              + `Images are saved under ${settings.config.outputDir} in ${settings.workspace}. `
+              + `Defaults: model ${settings.config.defaultModel}, `
+              + `size ${settings.config.defaultSize}. ${WORKFLOW_GUIDANCE}`,
           },
         })
         return

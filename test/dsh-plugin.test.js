@@ -44,11 +44,20 @@ test('generates into the Session workspace and renders the attachment', async ()
   const rendered = tool.output.render({}, value)
   assert.match(rendered[0].text, /<relative>outputs\/nano-banana\/sunset/)
   assert.equal(rendered[1].attachment.attachmentId, 'att-1')
-  assert.equal(gemini.requests.at(-1).body.generationConfig.imageConfig.imageSize, '2K')
+  // Drafts default to the main model 2.1 at 1K.
+  assert.match(gemini.requests.at(-1).url, /gemini-nano-banana-2\.1:generateContent/)
+  assert.equal(gemini.requests.at(-1).body.generationConfig.imageConfig.imageSize, '1K')
+})
+
+test('tool description asks for the aspect ratio first and offers pro only at the end', () => {
+  const { description } = tools.get('nano_banana')
+  assert.match(description, /which aspect ratio/)
+  assert.match(description, /passing the previous result as a reference/)
+  assert.match(description, /pro model at 2K or 4K/)
 })
 
 test('model listing renders the shared text', async () => {
   const tool = tools.get('nano_banana_models')
   const value = await tool.execute({}, exec())
-  assert.match(tool.output.render({}, value)[0].text, /configured default: flash/)
+  assert.match(tool.output.render({}, value)[0].text, /configured default: 2\.1\)/)
 })

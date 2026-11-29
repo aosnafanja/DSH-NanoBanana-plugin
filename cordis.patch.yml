@@ -8,10 +8,11 @@
         # Credential name read from the credential store, then the environment.
         apiKeyEnv: GEMINI_API_KEY
         baseUrl: https://generativelanguage.googleapis.com
-        # Alias or full id: flash, 2.1, lite, pro, legacy.
-        defaultModel: flash
-        # 512, 1K, 2K, 4K. 512 requires gemini-3.1-flash-image.
-        defaultSize: 2K
+        # Alias or full id: 2.1, pro, lite, flash, legacy. Drafts use the main
+        # model 2.1; the agent asks before a pro final.
+        defaultModel: '2.1'
+        # 512, 1K, 2K, 4K. 512 requires gemini-3.1-flash-image. Drafts stay at 1K.
+        defaultSize: 1K
         # Empty leaves the ratio to the model.
         defaultAspectRatio: ''
         # minimal, medium, high where the model supports it. Empty keeps its default.

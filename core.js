@@ -58,8 +58,10 @@ export const DEFAULTS = {
   apiKey: '',
   apiKeyEnv: 'GEMINI_API_KEY',
   baseUrl: 'https://generativelanguage.googleapis.com',
-  defaultModel: 'flash',
-  defaultSize: '2K',
+  // Drafts run on the current main model (2.1) at 1K. The agent offers a pro,
+  // higher-resolution final only once the user settles on a draft.
+  defaultModel: '2.1',
+  defaultSize: '1K',
   defaultAspectRatio: '',
   defaultThinking: '',
   outputDir: 'outputs/nano-banana',
@@ -87,23 +89,44 @@ export function effectiveConfig(config) {
 }
 
 /**
- * The configured default model, falling back to `flash` when the setting is unusable.
+ * The configured default model, falling back to the built-in default when the setting is unusable.
  * @param {typeof DEFAULTS} config - effective configuration.
  * @returns {string} canonical model id.
  */
 export function defaultModelOf(config) {
+  const fallback = MODEL_ALIASES[DEFAULTS.defaultModel]
   try {
-    return resolveModel(config.defaultModel, MODEL_ALIASES.flash)
+    return resolveModel(config.defaultModel, fallback)
   } catch {
-    return MODEL_ALIASES.flash
+    return fallback
   }
 }
+
+/**
+ * The draft-then-final workflow every host asks the agent to follow. Shared by
+ * the tool description and the MCP server instructions so they never drift.
+ */
+export const WORKFLOW_GUIDANCE = 'Guide the user through these steps. '
+  + '(1) Brief: before the first image of a task, ask what the image is for and which aspect ratio '
+  + '(1:1, 4:5, 9:16, 16:9, ...) it needs, unless the user already said so, plus any reference images '
+  + '(the product, a face, a style) and any text that must appear. Do not guess and do not generate before the answer. '
+  + '(2) Prompt: write one coherent scene description (subject, setting, lighting, camera angle and lens, style), '
+  + 'state the aspect ratio in the prompt and in aspect_ratio, put exact text in quotes, '
+  + 'and when editing say what must stay unchanged. '
+  + '(3) Draft: leave model and size unset; the server drafts at 1K on the main model 2.1. '
+  + '(4) Iterate: apply the user\'s changes as small edits, passing the previous result as a reference, '
+  + 'rather than rewriting the prompt from scratch. '
+  + '(5) Final: only once the user approves a draft, ask whether to make a final version with the pro model '
+  + 'at 2K or 4K (it costs several times more); then call with model "pro", the chosen size, the approved prompt, '
+  + 'and the approved draft plus the original references. '
+  + 'Every call is a paid request, so never switch to pro or above 1K on your own.'
 
 /** Model-facing description of the generation tool. */
 export const GENERATION_DESCRIPTION = 'Generate or edit an image with Google Nano Banana (Gemini image models). '
   + 'Describe the scene in a prompt; pass reference images to edit, compose, or restyle them. '
   + 'The image is written into the workspace and returned in this result, so no follow-up read is needed. '
-  + 'One image per call; call again for more variants.'
+  + 'One image per call; call again for more variants. '
+  + WORKFLOW_GUIDANCE
 
 /** Model-facing description of the model-listing tool. */
 export const MODELS_DESCRIPTION = 'List the Google image-generation models the Gemini API advertises for the configured key, '
@@ -132,17 +155,21 @@ export function generationParameters(config) {
       },
       model: {
         type: 'string',
-        description: `Alias (flash, 2.1, lite, pro, legacy) or a full Gemini image model id. Default: ${config.defaultModel}.`,
+        description: 'Alias (2.1, pro, lite, flash, legacy) or a full Gemini image model id. '
+          + `Default: ${config.defaultModel} (leave unset for drafts). `
+          + 'Set "pro" only for a final version the user agreed to.',
       },
       size: {
         type: 'string',
         enum: ['512', '1K', '2K', '4K'],
-        description: `Output resolution. Default ${config.defaultSize}. 512 works only on gemini-3.1-flash-image; the legacy model is fixed at 1K.`,
+        description: `Output resolution. Default ${config.defaultSize} (use it for drafts); 2K or 4K only for a final version `
+          + 'the user agreed to. 512 works only on gemini-3.1-flash-image; the legacy model is fixed at 1K.',
       },
       aspect_ratio: {
         type: 'string',
         enum: ASPECT_RATIOS,
-        description: 'Output aspect ratio. Default: the model decides from the prompt.',
+        description: 'Output aspect ratio. Ask the user for it before the first image unless they gave one. '
+          + 'Unset: the model decides from the prompt.',
       },
       thinking: {
         type: 'string',
