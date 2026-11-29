@@ -67,6 +67,7 @@ claude plugin configure nano-banana@dsh-nanobanana
 | `.claude-plugin/plugin.json` | манифест плагина и запуск MCP-сервера `node ${CLAUDE_PLUGIN_ROOT}/mcp/server.js` |
 | `.claude-plugin/marketplace.json` | маркетплейс из одного плагина |
 | `skills/nano-banana-prompting/SKILL.md` | советы по промптам и выбору модели |
+| `skills/jewelry-photography/` | съёмка и генерация фото украшений: камера, свет, материалы, ретушь, промпты, бренд AMIDEA |
 
 При любом изменении плагина поднимайте `version` в `.claude-plugin/plugin.json`,
 `.claude-plugin/marketplace.json` и `package.json`: Claude Code обновляет
