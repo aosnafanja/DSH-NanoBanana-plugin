@@ -397,3 +397,8 @@ describe('imageDimensions', () => {
     assert.equal(imageDimensions(new Uint8Array(40)), undefined)
   })
 })
+
+it('lite is fixed at 1K', () => {
+  assert.equal(resolveImageSize('gemini-3.1-flash-lite-image', undefined), '1K')
+  assert.throws(() => resolveImageSize('gemini-3.1-flash-lite-image', '2K'), /supported sizes: 1K$/)
+})

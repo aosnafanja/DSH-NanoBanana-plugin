@@ -37,9 +37,10 @@ Lead the user step by step; do not jump straight to a paid call.
    stay unchanged ("keep the ring's shape, stones and metal colour exactly").
    Show the user the prompt in a line or two as you generate.
 3. **Draft at 1K.** Leave `model` and `size` unset. The server picks:
-   - `lite` (about $0.03 per image) for plain text-to-image;
-   - `2.1`, the current main model, when `references` are passed, because
-     `lite` keeps products and faces from references poorly.
+   - `lite` (about $0.034 per image, 1K only) for plain text-to-image;
+   - `2.1`, the current main model, when `references` are passed: `lite`
+     takes object references but not character or style references, and is
+     tuned for speed at low resolution rather than fine product detail.
 4. **Iterate.** Apply each change the user asks for as a small edit: pass the
    previous result (plus the original product reference) in `references`, say
    what to change and what to keep. Do not rewrite the prompt from scratch.
@@ -116,7 +117,7 @@ for the final. Cyrillic works, but check the result.
 
 | Need | Model |
 |---|---|
-| Cheap text-to-image drafts, 1K | `lite` (default without references) |
+| Cheap, fast text-to-image drafts; 1K only | `lite` (default without references) |
 | Drafts and edits with references (product, face), better text | `2.1` (default with references) |
 | Final version: exact text, brand and product fidelity, 2K/4K | `pro` |
 | Previous generation, `512` size | `flash` |
