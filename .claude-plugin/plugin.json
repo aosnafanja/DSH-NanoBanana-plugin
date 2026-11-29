@@ -19,7 +19,18 @@
       "command": "node",
       "args": [
         "${CLAUDE_PLUGIN_ROOT}/mcp/server.js"
-      ]
+      ],
+      "env": {
+        "NANO_BANANA_PLUGIN_API_KEY": "${user_config.gemini_api_key}"
+      }
+    }
+  },
+  "userConfig": {
+    "gemini_api_key": {
+      "type": "string",
+      "title": "Gemini API key",
+      "description": "Key from https://aistudio.google.com/apikey. Stored in the system keychain. Leave empty to use the GEMINI_API_KEY environment variable instead.",
+      "sensitive": true
     }
   }
 }

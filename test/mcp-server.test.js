@@ -124,3 +124,11 @@ test('a missing key is reported with setup guidance', async () => {
   assert.equal(result.isError, true)
   assert.match(result.content[0].text, /GEMINI_API_KEY environment variable/)
 })
+
+test('the Claude Code plugin option wins over the environment, unset options fall back', async () => {
+  const { settingsFromEnv } = await import('../mcp/server.js')
+  assert.equal(settingsFromEnv({ NANO_BANANA_PLUGIN_API_KEY: 'plugin', GEMINI_API_KEY: 'env' }).apiKey(), 'plugin')
+  assert.equal(settingsFromEnv({ NANO_BANANA_PLUGIN_API_KEY: '', GEMINI_API_KEY: 'env' }).apiKey(), 'env')
+  assert.equal(settingsFromEnv({ NANO_BANANA_PLUGIN_API_KEY: '${user_config.gemini_api_key}', GEMINI_API_KEY: 'env' }).apiKey(), 'env')
+  assert.equal(settingsFromEnv({ NANO_BANANA_PLUGIN_API_KEY: '${user_config.gemini_api_key}' }).apiKey(), undefined)
+})

@@ -48,10 +48,19 @@ git clone https://github.com/aosnafanja/DSH-NanoBanana-plugin.git ~/DSH-NanoBana
 /plugin install nano-banana@dsh-nanobanana
 ```
 
-Ключ сервер берёт из переменной окружения `GEMINI_API_KEY`, поэтому задайте её
-в среде, из которой запускается Claude Code (например, в `~/.zshrc`), и
-перезапустите его. Картинки сохраняются в `outputs/nano-banana/` текущей
-рабочей папки.
+При включении плагина Claude Code спросит ключ Gemini API (параметр
+`gemini_api_key`) и сохранит его в системное хранилище секретов (на macOS —
+Связка ключей), а не в `settings.json`. Задать или сменить ключ позже:
+
+```bash
+claude plugin configure nano-banana@dsh-nanobanana
+```
+
+или через `/plugin` внутри сессии. Если оставить поле пустым, сервер возьмёт
+ключ из переменной окружения `GEMINI_API_KEY`. Учтите, что приложение Claude,
+запущенное не из терминала, не читает `~/.zshrc`, поэтому для него надёжнее
+параметр плагина. После смены ключа перезапустите Claude Code. Картинки
+сохраняются в `outputs/nano-banana/` текущей рабочей папки.
 
 | Файл | Назначение |
 |---|---|
