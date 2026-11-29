@@ -1,0 +1,18 @@
+{
+  "name": "dsh-nanobanana",
+  "owner": {
+    "name": "aosnafanja",
+    "url": "https://github.com/aosnafanja"
+  },
+  "metadata": {
+    "description": "Nano Banana image generation for Claude Code."
+  },
+  "plugins": [
+    {
+      "name": "nano-banana",
+      "source": "./",
+      "description": "Generate and edit images with Google Nano Banana (Gemini image models).",
+      "version": "1.0.0"
+    }
+  ]
+}
