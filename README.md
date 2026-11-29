@@ -55,9 +55,8 @@ git clone https://github.com/aosnafanja/DSH-NanoBanana-plugin.git ~/DSH-NanoBana
 
 | Файл | Назначение |
 |---|---|
-| `.claude-plugin/plugin.json` | манифест плагина |
+| `.claude-plugin/plugin.json` | манифест плагина и запуск MCP-сервера `node ${CLAUDE_PLUGIN_ROOT}/mcp/server.js` |
 | `.claude-plugin/marketplace.json` | маркетплейс из одного плагина |
-| `.mcp.json` | запуск MCP-сервера `node ${CLAUDE_PLUGIN_ROOT}/mcp/server.js` |
 | `skills/nano-banana-prompting/SKILL.md` | советы по промптам и выбору модели |
 
 ## Ключ API
