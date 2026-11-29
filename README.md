@@ -68,6 +68,11 @@ claude plugin configure nano-banana@dsh-nanobanana
 | `.claude-plugin/marketplace.json` | маркетплейс из одного плагина |
 | `skills/nano-banana-prompting/SKILL.md` | советы по промптам и выбору модели |
 
+При любом изменении плагина поднимайте `version` в `.claude-plugin/plugin.json`,
+`.claude-plugin/marketplace.json` и `package.json`: Claude Code обновляет
+установленный плагин только при смене версии, иначе `claude plugin update`
+ответит, что версия уже последняя.
+
 ## Ключ API
 
 1. Получите ключ в Google AI Studio: <https://aistudio.google.com/apikey>.
