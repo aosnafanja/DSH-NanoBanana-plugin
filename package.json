@@ -3,6 +3,9 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "scripts": {
+    "test": "node --test"
+  },
   "description": "Nano Banana: generate and edit images with Google's Gemini image models",
   "exports": {
     ".": "./index.js",
